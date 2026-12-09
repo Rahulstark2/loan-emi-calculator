@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import type { SliderTick } from '../../../components/range-slider';
-import { clampValue } from '../../../utils/number';
 import type {
   CurrencyCode,
   LoanCalculatorState,
@@ -17,7 +16,7 @@ import { LoanBreakdownChart } from './loan-breakdown-chart';
 import { LoanResultsSummary } from './loan-results-summary';
 import { LoanSliderField } from './loan-slider-field';
 
-const LOAN_AMOUNT_MIN = 10_000;
+const LOAN_AMOUNT_MIN = 0;
 const LOAN_AMOUNT_MAX = 100_000_000;
 const LOAN_AMOUNT_STEP = 100_000;
 
@@ -102,24 +101,29 @@ export function LoanCalculator() {
     state.tenureMonths === INITIAL_STATE.tenureMonths &&
     state.tenureUnit === INITIAL_STATE.tenureUnit &&
     state.currency === INITIAL_STATE.currency;
-  const emiResult =
+  const isInvalidInput =
     state.loanAmount === null ||
+    state.loanAmount < LOAN_AMOUNT_MIN ||
+    state.loanAmount > LOAN_AMOUNT_MAX ||
     state.interestRate === null ||
-    state.tenureMonths === null
-      ? null
-      : calculateLoanEmi(
-          state.loanAmount,
-          state.interestRate,
-          state.tenureMonths,
-        );
+    state.interestRate < INTEREST_RATE_MIN ||
+    state.interestRate > INTEREST_RATE_MAX ||
+    state.tenureMonths === null ||
+    state.tenureMonths < TENURE_MIN_MONTHS ||
+    state.tenureMonths > TENURE_MAX_MONTHS;
+
+  const emiResult = isInvalidInput
+    ? null
+    : calculateLoanEmi(
+        state.loanAmount as number,
+        state.interestRate as number,
+        state.tenureMonths as number,
+      );
 
   function handleLoanAmountChange(nextAmount: number | null) {
     setState((prev) => ({
       ...prev,
-      loanAmount:
-        nextAmount === null
-          ? null
-          : clampValue(Math.round(nextAmount), LOAN_AMOUNT_MIN, LOAN_AMOUNT_MAX),
+      loanAmount: nextAmount === null ? null : Math.round(nextAmount),
     }));
   }
 
@@ -127,9 +131,7 @@ export function LoanCalculator() {
     setState((prev) => ({
       ...prev,
       interestRate:
-        nextRate === null
-          ? null
-          : clampValue(Number(nextRate.toFixed(2)), INTEREST_RATE_MIN, INTEREST_RATE_MAX),
+        nextRate === null ? null : Number(nextRate.toFixed(2)),
     }));
   }
 
@@ -137,11 +139,7 @@ export function LoanCalculator() {
     const months =
       nextDisplayValue === null
         ? null
-        : clampValue(
-            toTenureMonths(nextDisplayValue, state.tenureUnit),
-            TENURE_MIN_MONTHS,
-            TENURE_MAX_MONTHS,
-          );
+        : toTenureMonths(nextDisplayValue, state.tenureUnit);
     setState((prev) => ({
       ...prev,
       tenureMonths: months,
@@ -176,7 +174,6 @@ export function LoanCalculator() {
           label="Loan Amount"
           value={state.loanAmount}
           min={LOAN_AMOUNT_MIN}
-          sliderMin={0}
           max={LOAN_AMOUNT_MAX}
           step={LOAN_AMOUNT_STEP}
           ticks={loanAmountTicks}
@@ -185,6 +182,7 @@ export function LoanCalculator() {
             `${currencySymbol}${formatCurrencyNumber(val, state.currency)}`
           }
           requiredMessage="Loan Amount is required."
+          rangeMessage={`Loan Amount must be between ${currencySymbol} ${formatCurrencyNumber(LOAN_AMOUNT_MIN, state.currency)} and ${currencySymbol} ${formatCurrencyNumber(LOAN_AMOUNT_MAX, state.currency)}.`}
           onChange={handleLoanAmountChange}
           addon={
             <div
@@ -227,6 +225,7 @@ export function LoanCalculator() {
           ticks={INTEREST_RATE_TICKS}
           allowDecimal
           requiredMessage="Interest Rate is required."
+          rangeMessage={`Interest Rate must be between ${INTEREST_RATE_MIN}% and ${INTEREST_RATE_MAX}%.`}
           formatDisplay={(val) => String(val)}
           formatAriaValue={(val) => `${val}%`}
           onChange={handleInterestRateChange}
@@ -254,6 +253,7 @@ export function LoanCalculator() {
             `${val} ${state.tenureUnit === 'yr' ? 'years' : 'months'} (${state.tenureMonths ?? 0} months)`
           }
           requiredMessage="Loan Tenure is required."
+          rangeMessage={`Loan Tenure must be between 1 and ${tenureMaxDisplay} ${state.tenureUnit === 'yr' ? 'years' : 'months'}.`}
           onChange={handleTenureValueChange}
           addon={
             <div

@@ -1,12 +1,10 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { clampValue, parseNumericInput, sanitizeNumericInput } from '../utils/number';
+import { parseNumericInput, sanitizeNumericInput } from '../utils/number';
 
 export interface NumericInputProps {
   id: string;
   value: number | null;
-  min: number;
-  max: number;
   allowDecimal?: boolean;
   required?: boolean;
   formatDisplay: (value: number) => string;
@@ -20,8 +18,6 @@ export interface NumericInputProps {
 export function NumericInput({
   id,
   value,
-  min,
-  max,
   allowDecimal = false,
   required = false,
   formatDisplay,
@@ -48,7 +44,7 @@ export function NumericInput({
       return;
     }
     const next = allowDecimal ? parsed : Math.round(parsed);
-    onChange(clampValue(next, min, max));
+    onChange(next);
   }
 
   function handleTextFocus() {
@@ -71,9 +67,8 @@ export function NumericInput({
       return;
     }
     const normalized = allowDecimal ? Number(parsed.toFixed(2)) : Math.round(parsed);
-    const clamped = clampValue(normalized, min, max);
-    onChange(clamped);
-    setDraft(formatDisplay(clamped));
+    onChange(normalized);
+    setDraft(formatDisplay(normalized));
     onBlur?.();
   }
 

@@ -16,6 +16,7 @@ interface LoanSliderFieldProps {
   formatAriaValue: (value: number) => string;
   allowDecimal?: boolean;
   requiredMessage?: string;
+  rangeMessage?: string;
   validationMessage?: string;
   onChange: (nextValue: number | null) => void;
   addon: ReactNode;
@@ -33,6 +34,7 @@ export function LoanSliderField({
   formatAriaValue,
   allowDecimal = false,
   requiredMessage,
+  rangeMessage,
   validationMessage,
   onChange,
   addon,
@@ -42,10 +44,14 @@ export function LoanSliderField({
   const errorId = useId();
   const [hasBlurred, setHasBlurred] = useState(false);
 
+  const isOutOfRange = value !== null && (value < min || value > max);
   const activeError =
     value === null && hasBlurred
       ? (requiredMessage ?? `${label} is required.`)
-      : validationMessage;
+      : isOutOfRange
+        ? (rangeMessage ??
+          `${label} must be between ${formatDisplay(min)} and ${formatDisplay(max)}.`)
+        : validationMessage;
 
   return (
     <section className="flex flex-col gap-3">
@@ -60,8 +66,6 @@ export function LoanSliderField({
         <NumericInput
           id={inputId}
           value={value}
-          min={min}
-          max={max}
           allowDecimal={allowDecimal}
           required
           formatDisplay={formatDisplay}
